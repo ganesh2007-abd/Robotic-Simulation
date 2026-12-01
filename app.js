@@ -160,15 +160,17 @@ document.addEventListener('DOMContentLoaded', () => {
         pauseBtn.disabled = true;
         statRobotStatus.textContent = 'Goal Reached!';
         statProgress.textContent = '100%';
-        canvasStatusText.innerHTML = '🎉 <strong>Success!</strong> Robot successfully navigated to the goal.';
+        canvasStatusText.textContent = message || 'Success! The robot reached the goal.';
         break;
       case 'FAILED':
-        statusPill.textContent = 'Max Iterations';
+        statusPill.textContent = 'No Path Found';
         statusPill.classList.add('status-failed');
         startBtn.disabled = false;
         pauseBtn.disabled = true;
         statRobotStatus.textContent = 'Path Not Found';
-        canvasStatusText.innerHTML = '⚠️ <strong>Search Failed:</strong> Max iterations reached before discovering path. Try increasing step size or iterations.';
+        canvasStatusText.textContent = algorithmSelect.value === 'rrt'
+          ? 'RRT did not find a path within the iteration limit. Try increasing the limit or changing the start and goal.'
+          : `${algorithmSelect.options[algorithmSelect.selectedIndex].text} could not find a collision-free route on this map.`;
         break;
     }
   }
@@ -523,9 +525,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (r.progress >= distance) { r.x = b.x; r.y = b.y; r.index++; r.progress = 0; }
         else { const t = r.progress / distance; r.x = a.x + (b.x-a.x)*t; r.y = a.y + (b.y-a.y)*t; }
       });
+      const moving = comparisonResults.filter(item => item.robot);
+      const progress = moving.length ? moving.reduce((sum, item) => sum + (item.robot.index + item.robot.progress / Math.max(1, Math.hypot(item.path[Math.min(item.robot.index + 1, item.path.length - 1)].x - item.path[item.robot.index].x, item.path[Math.min(item.robot.index + 1, item.path.length - 1)].y - item.path[item.robot.index].y))) / (item.path.length - 1), 0) / moving.length : 1;
+      statProgress.textContent = `${Math.round(progress * 100)}%`;
       render();
       if (comparisonResults.some(item => item.robot && item.robot.index < item.path.length - 1)) animFrameId = requestAnimationFrame(runSimulationLoop);
-      else updateStatus('SUCCESS', '🎉 All four robots completed their planned routes.');
+      else {
+        const failed = comparisonResults.filter(item => !item.path.length).map(item => item.name);
+        updateStatus('SUCCESS', failed.length ? `Routes completed; no path was found by ${failed.join(', ')}.` : '🎉 All four robots completed their planned routes.');
+      }
       return;
     }
 
@@ -683,8 +691,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); link.download = 'algorithm-comparison.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     statComputeTime.textContent = `${Math.min(...results.map(item => item.timeMs)).toFixed(1)} ms fastest`;
     statNodes.textContent = results.map(item => `${item.name}: ${item.expanded}`).join(' · ');
-    statRobotStatus.textContent = '4 robots navigating';
-    canvasStatusText.textContent = 'Four planners computed routes; comparison CSV downloaded.';
+    const successful = results.filter(item => item.path.length);
+    const lengths = successful.map(item => planner.computePathLength(item.path));
+    statPathLen.textContent = lengths.length ? `${Math.min(...lengths).toFixed(1)}–${Math.max(...lengths).toFixed(1)} px` : 'No routes';
+    const efficiencies = successful.map(item => planner.getEfficiency(item.path));
+    statEfficiency.textContent = efficiencies.length ? `${(efficiencies.reduce((sum, value) => sum + value, 0) / efficiencies.length * 100).toFixed(1)}% avg` : '—';
+    statProgress.textContent = '0%';
+    statRobotStatus.textContent = `${successful.length} robots navigating`;
+    robotCoordsText.textContent = 'Robots: RRT · BFS · DFS · A*';
+    const failed = results.filter(item => !item.path.length).map(item => item.name);
+    canvasStatusText.textContent = `Four planners compared; CSV downloaded.${failed.length ? ` No route found by ${failed.join(', ')}.` : ''}`;
     animFrameId = requestAnimationFrame(runSimulationLoop);
   });
 
