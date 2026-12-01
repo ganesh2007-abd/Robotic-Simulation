@@ -1,46 +1,39 @@
-# RRT Path Planning Simulation for a Point Robot
+# Robot Path Planning Simulator
 
-An interactive, high-performance simulation of the **Rapidly-exploring Random Tree (RRT)** algorithm with collision detection, real-time tree expansion, path smoothing (shortcutting), point robot navigation, and a multi-map statistical benchmark suite.
+An interactive browser simulator for point robot navigation with four planners: Rapidly-exploring Random Tree (RRT), Breadth-First Search (BFS), Depth-First Search (DFS), and A* Search. Compare all four on the same map, animate their routes, and export planning metrics to CSV.
 
----
+## Quick start
 
-## 🚀 Quick Start
-
-### 1. Interactive HTML5 Simulator
-Simply open [`index.html`](file:///d:/3_1/Mid/Robotics/RRT_implementation/index.html) in any modern web browser (Chrome, Edge, Firefox, Brave):
-- Double-click `index.html`, or
-- Right-click `index.html` → **Open with** → your preferred browser.
-
-### 2. Command-Line Benchmark (Python Companion)
-To run automated trials and compute statistical metrics across all 5 benchmark maps:
 ```bash
-python rrt_benchmark.py
+git clone https://github.com/ganesh2007-abd/Robotic-Simulation.git
+cd Robotic-Simulation
 ```
 
----
+Open `index.html` in a current browser. The app uses plain HTML, CSS, and JavaScript; it needs no package installation or build step. To run the Python RRT benchmark, install Python 3 and run `python rrt_benchmark.py` from the repository folder.
 
-## 🎯 Features
+## Using the simulator
 
-1. **Point Robot Navigation**:
-   - Interactive point robot with heading direction, halo glow, and trajectory trail.
-   - Once RRT discovers a path to the goal, the point robot animates smoothly along the collision-free trajectory.
-2. **Interactive Drag-and-Drop**:
-   - Click and drag the **Start (S)** or **Goal (G)** directly on the canvas to evaluate custom initial/final configurations.
-3. **5 Research-Grade Benchmark Maps**:
-   - **Map 1: Cluttered Random Forest**: Mixed circular and rectangular obstacles testing spatial density.
-   - **Map 2: Narrow Passage / Slit Walls**: Tests the classic narrow aperture problem in sampling-based planning.
-   - **Map 3: Concave U-Traps**: Local minima bug-trap testing escape behavior.
-   - **Map 4: Multi-Room Floorplan**: Realistic indoor AGV environment with doorways and corridors.
-   - **Map 5: Dense Clutter Field**: High-density obstacle stress test.
-   - **Procedural Generator**: Infinite randomized seeds.
-4. **Built-in Benchmark Suite**:
-   - Runs 5, 10, or 20 randomized trials across all 5 benchmark maps in the background.
-   - Measures:
-     - **Average Search Time ($ms$)**
-     - **Success Rate (%)**
-     - **Tree Nodes Explored**
-     - **Path Length ($px$)**
-     - **Path Efficiency ($\frac{\text{Direct Distance}}{\text{Path Length}}$)**
-   - Includes **Export CSV** for research reports and papers.
-5. **Path Smoothing (Shortcutting)**:
-   - Greedy line-of-sight shortcutting eliminates jagged RRT zig-zags into clean, direct robotic paths.
+- Pick an environment or import a map, then choose RRT, BFS, DFS, or A* from the algorithm menu.
+- Press **Start Simulation** to plan and animate one robot. Drag the start or goal markers to adjust the query.
+- Press **Compare All 4 Algorithms · Download CSV** to compute all four routes, animate the robots in distinct colors, show the legend, and download `algorithm-comparison.csv`.
+- JSON maps use `{ "name": "Map name", "start": {"x": 80, "y": 80}, "goal": {"x": 880, "y": 560}, "obstacles": [{"type":"rect","x":200,"y":100,"w":80,"h":120}] }`. Circle obstacles use `{ "type":"circle", "x":300, "y":250, "r":35 }`.
+- PNG, JPG, and BMP maps are rasterized to the simulation canvas; dark pixels are treated as obstacles. Image maps use the default start and goal, so leave those locations clear.
+- **Run Benchmark (5 Maps)** runs the existing multi-trial RRT benchmark suite and exports its own CSV.
+
+## Algorithms
+
+- **RRT** samples the continuous free space and expands a tree toward collision-free states. The step size, goal bias, iteration limit, and optional path shortcutting control this planner.
+- **BFS** explores a collision-checked 8-connected grid in breadth-first order.
+- **DFS** explores the same grid depth-first. It is useful for comparing search behavior; its route is not guaranteed to be short.
+- **A*** uses Euclidean movement costs and a Euclidean distance heuristic on that grid.
+
+All planners use a point robot with a configurable collision radius in a 960 × 640 world. Grid planners discretize the world at 12 px per cell. Search metrics in the comparison CSV are measured separately for each planner; path length is in canvas pixels.
+
+## Files
+
+- `index.html`, `style.css`, `app.js`: browser interface, styling, and simulation controller.
+- `rrt.js`: RRT planner and RRT benchmark helpers.
+- `grid_planners.js`: BFS, DFS, and A* planners.
+- `maps.js`: five built-in benchmark maps and procedural map generator.
+- `DOCUMENTATION.md`: extended usage and algorithm notes.
+- `rrt_benchmark.py`: command-line RRT benchmark companion.

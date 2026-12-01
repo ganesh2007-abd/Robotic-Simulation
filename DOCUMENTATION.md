@@ -1,27 +1,38 @@
-# RRT Path Planning Simulation — User Guide & Research Documentation
+# Robot Path Planning Simulator — User Guide & Research Documentation
 
-This document provides complete instructions on how to launch and operate the simulation, a detailed explanation of the **Rapidly-exploring Random Tree (RRT)** algorithm for a point robot, an overview of the benchmark metrics, and formal academic references for the five benchmark map environments.
+This guide covers the four planners (RRT, BFS, DFS, and A*), map import, comparison exports, and the benchmark environments.
 
 ---
 
 ## 1. How to Open and Run the Simulation
 
-### Option A: Interactive Web Application (Recommended)
-No special installations, servers, or compilers are required.
+### Option A: Clone and open the web application (Recommended)
+No package installation or build step is required. Install Git, clone the public repository, and open the HTML entry point:
 
-1. **Locate the project folder**:
-   ```
-   D:\3_1\Mid\Robotics\RRT_implementation
-   ```
-2. **Open the file**:
-   - Double-click on [`index.html`](file:///D:/3_1/Mid/Robotics/RRT_implementation/index.html) to open it in your default web browser (Google Chrome, Microsoft Edge, Mozilla Firefox, or Brave).
-   - Alternatively, right-click `index.html` → **Open with** → select your browser.
-3. **Using the Simulator**:
-   - **Start Simulation**: Click the green **"Start Simulation"** button. The tree will begin sampling the free space ($C_{free}$) and expanding toward the goal.
-   - **Robot Traversal**: Once a collision-free path is found and shortcut-smoothed, the point robot activates and smoothly navigates the trajectory to the goal while avoiding all obstacles.
+```bash
+git clone https://github.com/ganesh2007-abd/Robotic-Simulation.git
+cd Robotic-Simulation
+```
+
+Double-click `index.html` or open it in a modern browser (Chrome, Edge, Firefox, or Brave). If your browser restricts local file access, serve the folder with `python -m http.server 8000` and visit `http://localhost:8000`.
+
+1. **Choose the planner** from the algorithm dropdown: RRT, BFS, DFS, or A*.
+2. **Using the Simulator**:
+   - **Start Simulation** runs the selected planner and animates its robot along the collision-free path.
    - **Custom Start/Goal**: Click and drag the green circle marked **`S`** (Start) or the red target marked **`G`** (Goal) to any desired collision-free location on the canvas.
-   - **Switch Environments**: Use the **"Select Benchmark Environment"** dropdown to switch between the 5 research maps or the procedural generator.
+   - **Switch Environments** using the environment dropdown, or import a map using the file picker.
+   - **Compare All 4 Algorithms** computes routes for RRT, BFS, DFS, and A*, animates each successful route with a colored robot and legend, then downloads `algorithm-comparison.csv`.
    - **Run Multi-Map Benchmark**: Click **"Run Benchmark (5 Maps)"** at the top right to execute multi-trial statistical runs across all 5 maps. You can download the results using the **"Export CSV"** button.
+
+### Map import formats
+
+JSON maps contain a `start`, `goal`, and `obstacles` array. Rectangle obstacles use `{"type":"rect","x":200,"y":100,"w":80,"h":120}`; circles use `{"type":"circle","x":300,"y":250,"r":35}`. Coordinates use the 960 × 640 canvas. A JSON sample:
+
+```json
+{"name":"Sample","start":{"x":80,"y":80},"goal":{"x":880,"y":560},"obstacles":[{"type":"rect","x":300,"y":180,"w":100,"h":220}]}
+```
+
+PNG, JPG, and BMP images are resampled into the canvas space. Opaque dark pixels are converted to obstacle cells; the default start (80, 80) and goal (880, 560) must remain clear.
 
 ---
 
@@ -30,7 +41,7 @@ If you need terminal logs, tabular data, or headless testing for a report:
 
 1. Open PowerShell or Command Prompt in the project folder:
    ```powershell
-   cd D:\3_1\Mid\Robotics\RRT_implementation
+   cd Robotic-Simulation
    ```
 2. Run the benchmark script:
    ```powershell
@@ -97,7 +108,17 @@ flowchart TD
 
 ---
 
-## 3. Evaluation Metrics
+## 3. BFS, DFS, and A* Grid Planners
+
+The three graph-search planners use an 8-connected grid with 12-pixel spacing. Each candidate edge is checked against the same obstacle model and robot radius used by RRT.
+
+- **Breadth-First Search (BFS)** uses a FIFO queue and finds a path with the fewest grid transitions. Diagonal and straight transitions count as one transition.
+- **Depth-First Search (DFS)** uses a stack and explores one branch deeply before backtracking. It is complete on the finite grid, but the route can be much longer than BFS or A*.
+- **A*** uses Euclidean edge costs and Euclidean distance to the goal as its heuristic. It returns a shortest path on this discretized grid when a path exists.
+
+The grid representation trades geometric precision for finite graph search. RRT remains a continuous-space sampler; its smoothing checkbox applies to its path only.
+
+## 4. Evaluation Metrics
 
 Across the 5 benchmark maps, the simulator tracks:
 - **Search Time ($ms$)**: The computational latency from the first sample until a valid connection to $q_{goal}$ is confirmed.
@@ -111,7 +132,7 @@ Across the 5 benchmark maps, the simulator tracks:
 
 ---
 
-## 4. Benchmark Environments & Research References
+## 5. Benchmark Environments & Research References
 
 The 5 test environments in this simulation correspond to canonical benchmarks standardized in robotic motion planning literature:
 
@@ -159,7 +180,7 @@ The 5 test environments in this simulation correspond to canonical benchmarks st
 
 ---
 
-## 5. Formal References Section (IEEE Format)
+## 6. Formal References Section (IEEE Format)
 
 ```text
 [1] S. M. LaValle, "Rapidly-exploring random trees: A new tool for path planning," Computer Science Dept., Iowa State University, Tech. Rep. TR 98-11, Oct. 1998.

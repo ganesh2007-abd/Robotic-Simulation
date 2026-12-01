@@ -24,8 +24,8 @@
           </svg>
         </div>
         <div>
-          <h1>RRT Path Planning Simulator</h1>
-          <p class="subtitle">Rapidly-exploring Random Tree for Point Robot Navigation</p>
+          <h1>Robot Path Planning Simulator</h1>
+          <p class="subtitle">Compare classical search and sampling-based planners</p>
         </div>
       </div>
 
@@ -69,13 +69,27 @@
               Default Start/Goal
             </button>
           </div>
+          <div class="form-group import-map-group">
+            <label for="mapFileInput">Import raw map (JSON or image)</label>
+            <input id="mapFileInput" type="file" accept=".json,.png,.jpg,.jpeg,.bmp,image/png,image/jpeg,image/bmp">
+            <span class="hint-text">JSON: start, goal, obstacles. Images: dark pixels become obstacles.</span>
+          </div>
           <p class="hint-text">💡 Tip: Click and drag <span class="green-text">Start (S)</span> or <span class="red-text">Goal (G)</span> directly on the canvas to relocate them!</p>
         </div>
 
         <!-- Simulation Parameters Card -->
         <div class="card">
           <div class="card-header">
-            <h3>RRT Parameters</h3>
+            <h3>Planner Parameters</h3>
+          </div>
+          <div class="form-group">
+            <label for="algorithmSelect">Path planning algorithm:</label>
+            <select id="algorithmSelect" class="input-select">
+              <option value="rrt">RRT</option>
+              <option value="bfs">Breadth-First Search (BFS)</option>
+              <option value="dfs">Depth-First Search (DFS)</option>
+              <option value="astar">A* Search</option>
+            </select>
           </div>
           <div class="param-slider">
             <div class="param-label">
@@ -139,6 +153,7 @@
               Clear
             </button>
           </div>
+          <button class="btn btn-secondary btn-lg compare-button" id="compareBtn">Compare All 4 Algorithms · Download CSV</button>
         </div>
 
         <!-- Live Telemetry Card -->
@@ -196,6 +211,7 @@
             <div class="robot-coords" id="robotCoordsText">Robot (x, y): [100, 100]</div>
           </div>
         </div>
+        <div class="comparison-legend" id="comparisonLegend" hidden></div>
       </section>
     </main>
 
@@ -289,6 +305,7 @@
   <!-- Scripts -->
   <script src="maps.js"></script>
   <script src="rrt.js"></script>
+  <script src="grid_planners.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

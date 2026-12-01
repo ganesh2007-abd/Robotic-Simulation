@@ -29,6 +29,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const smoothPathCheck = document.getElementById('smoothPathCheck');
   const showTreeCheck = document.getElementById('showTreeCheck');
+  const algorithmSelect = document.getElementById('algorithmSelect');
+  const compareBtn = document.getElementById('compareBtn');
+  const comparisonLegend = document.getElementById('comparisonLegend');
+  const mapFileInput = document.getElementById('mapFileInput');
 
   // Stats Elements
   const statComputeTime = document.getElementById('statComputeTime');
@@ -70,6 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentMapIndex = 0; // 0 to 4 correspond to Maps 1 to 5
   let currentMap = BENCHMARK_MAPS[0];
   let customMapSeed = Date.now();
+  let importedMap = null;
+  let comparisonResults = null;
+  const algorithmColors = { RRT: '#22d3ee', BFS: '#f59e0b', DFS: '#a855f7', 'A*': '#22c55e' };
 
   const planner = new RRTPlanner({
     width: logicalWidth,
@@ -128,8 +135,8 @@ document.addEventListener('DOMContentLoaded', () => {
         startBtn.disabled = true;
         pauseBtn.disabled = false;
         pauseBtn.textContent = 'Pause';
-        statRobotStatus.textContent = 'RRT Exploring...';
-        canvasStatusText.innerHTML = '⚡ Rapidly-exploring Random Tree is sampling $C_{free}$...';
+        statRobotStatus.textContent = `${algorithmSelect.value.toUpperCase()} exploring...`;
+        canvasStatusText.textContent = `${algorithmSelect.options[algorithmSelect.selectedIndex].text} is planning a collision-free route...`;
         break;
       case 'PAUSED':
         statusPill.textContent = 'Paused';
@@ -168,7 +175,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function loadSelectedMap() {
     const val = mapSelect.value;
-    if (val === 'custom') {
+    if (val === 'imported' && importedMap) {
+      currentMap = importedMap;
+      mapBadge.textContent = 'Imported';
+    } else if (val === 'custom') {
       currentMap = generateProceduralMap(customMapSeed, { x: 80, y: 80 }, { x: 880, y: 560 });
       mapBadge.textContent = 'Procedural';
     } else {
@@ -192,6 +202,8 @@ document.addEventListener('DOMContentLoaded', () => {
     robot.segmentProgress = 0;
     robot.trail = [];
     robot.heading = 0;
+    comparisonResults = null;
+    comparisonLegend.hidden = true;
 
     statComputeTime.textContent = '0.0 ms';
     statNodes.textContent = '1';
@@ -227,7 +239,23 @@ document.addEventListener('DOMContentLoaded', () => {
     drawStartGoal();
 
     // 6. Point Robot with Trail
-    drawRobot();
+    if (comparisonResults) drawComparison();
+    else drawRobot();
+  }
+
+  function drawComparison() {
+    comparisonResults.forEach(result => {
+      const path = result.path;
+      if (path.length > 1) {
+        ctx.save(); ctx.strokeStyle = result.color; ctx.globalAlpha = 0.8; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(path[0].x, path[0].y);
+        path.slice(1).forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke(); ctx.restore();
+      }
+      const r = result.robot;
+      if (!r) return;
+      ctx.save(); ctx.fillStyle = result.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    });
   }
 
   function drawGrid() {
@@ -483,6 +511,24 @@ document.addEventListener('DOMContentLoaded', () => {
   function runSimulationLoop() {
     if (simState === 'PAUSED') return;
 
+    if (comparisonResults) {
+      const speedLevel = parseInt(animSpeedInput.value);
+      const speed = speedLevel === 1 ? 1.5 : speedLevel === 2 ? 2.5 : speedLevel === 3 ? 4 : speedLevel === 4 ? 6 : 9;
+      comparisonResults.forEach(result => {
+        const r = result.robot;
+        if (!r || r.index >= result.path.length - 1) return;
+        const a = result.path[r.index], b = result.path[r.index + 1];
+        const distance = Math.hypot(b.x - a.x, b.y - a.y);
+        r.progress += speed;
+        if (r.progress >= distance) { r.x = b.x; r.y = b.y; r.index++; r.progress = 0; }
+        else { const t = r.progress / distance; r.x = a.x + (b.x-a.x)*t; r.y = a.y + (b.y-a.y)*t; }
+      });
+      render();
+      if (comparisonResults.some(item => item.robot && item.robot.index < item.path.length - 1)) animFrameId = requestAnimationFrame(runSimulationLoop);
+      else updateStatus('SUCCESS', '🎉 All four robots completed their planned routes.');
+      return;
+    }
+
     if (simState === 'SEARCHING') {
       const speedLevel = parseInt(animSpeedInput.value);
       // Determine steps per frame based on speed setting (1 to 5)
@@ -593,9 +639,93 @@ document.addEventListener('DOMContentLoaded', () => {
       robot.pathIndex = 0;
       robot.segmentProgress = 0;
 
-      updateStatus('SEARCHING');
-      animFrameId = requestAnimationFrame(runSimulationLoop);
+      comparisonResults = null;
+      comparisonLegend.hidden = true;
+      const algorithm = algorithmSelect.value;
+      if (algorithm === 'rrt') {
+        updateStatus('SEARCHING');
+        animFrameId = requestAnimationFrame(runSimulationLoop);
+      } else {
+        const result = new GridPathPlanner({ width: logicalWidth, height: logicalHeight, obstacles: currentMap.obstacles, start: planner.start, goal: planner.goal, robotRadius: planner.robotRadius }).solve(algorithm);
+        statComputeTime.textContent = `${result.timeMs.toFixed(1)} ms`;
+        statNodes.textContent = result.expanded.toLocaleString();
+        if (!result.success) { updateStatus('FAILED'); return; }
+        robot.path = result.path; robot.pathIndex = 0; robot.segmentProgress = 0; robot.trail = [{ x: robot.x, y: robot.y }];
+        const length = planner.computePathLength(result.path);
+        statPathLen.textContent = `${length.toFixed(1)} px`;
+        statEfficiency.textContent = `${(planner.getEfficiency(result.path) * 100).toFixed(1)}%`;
+        statRobotStatus.textContent = `${algorithm.toUpperCase()} planned`;
+        updateStatus('NAVIGATING');
+        animFrameId = requestAnimationFrame(runSimulationLoop);
+      }
     }
+  });
+
+  compareBtn.addEventListener('click', () => {
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    planner.init();
+    updateStatus('SEARCHING');
+    const results = [];
+    const rrt = new RRTPlanner({ width: logicalWidth, height: logicalHeight, stepSize: parseInt(stepSizeInput.value), goalBias: parseInt(goalBiasInput.value) / 100, maxIterations: parseInt(maxIterInput.value), robotRadius: 6, start: planner.start, goal: planner.goal, obstacles: currentMap.obstacles });
+    const rrtResult = rrt.solveSync();
+    results.push({ name: 'RRT', color: algorithmColors.RRT, path: rrtResult.success ? (smoothPathCheck.checked ? rrtResult.smoothedPath : rrtResult.rawPath) : [], timeMs: rrtResult.timeMs, expanded: rrtResult.nodesCount });
+    [['BFS','bfs'],['DFS','dfs'],['A*','astar']].forEach(([name, key]) => {
+      const result = new GridPathPlanner({ width: logicalWidth, height: logicalHeight, obstacles: currentMap.obstacles, start: planner.start, goal: planner.goal, robotRadius: 6 }).solve(key);
+      results.push({ name, color: algorithmColors[name], path: result.success ? result.path : [], timeMs: result.timeMs, expanded: result.expanded });
+    });
+    comparisonResults = results.map(item => ({ ...item, robot: item.path.length ? { x: item.path[0].x, y: item.path[0].y, index: 0, progress: 0 } : null }));
+    comparisonLegend.innerHTML = results.map(item => `<span><i style="background:${item.color}"></i>${item.name}${item.path.length ? '' : ' (no path)'}</span>`).join('');
+    comparisonLegend.hidden = false;
+    const csv = ['algorithm,success,planning_time_ms,expanded_nodes,path_length_px,path_efficiency_percent', ...results.map(item => {
+      const length = planner.computePathLength(item.path), efficiency = planner.getEfficiency(item.path) * 100;
+      return [item.name, item.path.length ? 'true' : 'false', item.timeMs.toFixed(3), item.expanded, length.toFixed(2), efficiency.toFixed(2)].join(',');
+    })].join('\n');
+    const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); link.download = 'algorithm-comparison.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    statComputeTime.textContent = `${Math.min(...results.map(item => item.timeMs)).toFixed(1)} ms fastest`;
+    statNodes.textContent = results.map(item => `${item.name}: ${item.expanded}`).join(' · ');
+    statRobotStatus.textContent = '4 robots navigating';
+    canvasStatusText.textContent = 'Four planners computed routes; comparison CSV downloaded.';
+    animFrameId = requestAnimationFrame(runSimulationLoop);
+  });
+
+  mapFileInput.addEventListener('change', async event => {
+    const file = event.target.files[0]; if (!file) return;
+    try {
+      let map;
+      if (file.name.toLowerCase().endsWith('.json')) {
+        const data = JSON.parse(await file.text());
+        const source = data.map || data;
+        map = { name: source.name || file.name, start: source.start || { x: 80, y: 80 }, goal: source.goal || { x: 880, y: 560 }, obstacles: (source.obstacles || []).map(o => ({ ...o, type: o.type || (o.r ? 'circle' : 'rect') })) };
+      } else {
+        const image = new Image(); image.src = URL.createObjectURL(file); await image.decode();
+        const buffer = document.createElement('canvas'); buffer.width = image.naturalWidth; buffer.height = image.naturalHeight;
+        const bctx = buffer.getContext('2d', { willReadFrequently: true }); bctx.drawImage(image, 0, 0);
+        const pixels = bctx.getImageData(0, 0, buffer.width, buffer.height).data;
+        const sx = buffer.width / logicalWidth, sy = buffer.height / logicalHeight, cell = 12, obstacles = [];
+        for (let y = 0; y < logicalHeight; y += cell) {
+          let runStart = null;
+          for (let x = 0; x <= logicalWidth; x += cell) {
+            let occupied = false;
+            if (x < logicalWidth) {
+              const px = Math.min(buffer.width - 1, Math.floor((x + cell/2) * sx)), py = Math.min(buffer.height - 1, Math.floor((y + cell/2) * sy)), i = (py * buffer.width + px) * 4;
+              occupied = pixels[i + 3] > 100 && (pixels[i] + pixels[i+1] + pixels[i+2]) / 3 < 100;
+              if (occupied && ((x + cell/2 - 80) ** 2 + (y + cell/2 - 80) ** 2 < 34 ** 2 || (x + cell/2 - 880) ** 2 + (y + cell/2 - 560) ** 2 < 34 ** 2)) occupied = false;
+            }
+            if (occupied && runStart === null) runStart = x;
+            if (!occupied && runStart !== null) { obstacles.push({ type: 'rect', x: runStart, y, w: x - runStart, h: cell }); runStart = null; }
+          }
+        }
+        URL.revokeObjectURL(image.src);
+        map = { name: file.name, start: { x: 80, y: 80 }, goal: { x: 880, y: 560 }, obstacles };
+      }
+      if (!Array.isArray(map.obstacles) || !map.start || !map.goal) throw new Error('Map must include start, goal, and an obstacles array.');
+      importedMap = map;
+      let option = mapSelect.querySelector('option[value="imported"]');
+      if (!option) { option = document.createElement('option'); option.value = 'imported'; mapSelect.append(option); }
+      option.textContent = `Imported: ${map.name}`; mapSelect.value = 'imported'; loadSelectedMap();
+      canvasStatusText.textContent = `Imported ${map.name} with ${map.obstacles.length} obstacles.`;
+    } catch (error) { alert(`Could not import map: ${error.message}`); }
+    event.target.value = '';
   });
 
   pauseBtn.addEventListener('click', () => {
@@ -630,6 +760,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mapSelect.value === 'custom') {
       planner.setStart({ x: 80, y: 80 });
       planner.setGoal({ x: 880, y: 560 });
+    } else if (mapSelect.value === 'imported' && importedMap) {
+      planner.setStart(importedMap.start);
+      planner.setGoal(importedMap.goal);
     } else {
       const def = BENCHMARK_MAPS[currentMapIndex];
       planner.setStart(def.start);
