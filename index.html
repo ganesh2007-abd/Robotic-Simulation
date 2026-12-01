@@ -70,9 +70,25 @@
             </button>
           </div>
           <div class="form-group import-map-group">
-            <label for="mapFileInput">Import raw map (JSON or image)</label>
-            <input id="mapFileInput" type="file" accept=".json,.png,.jpg,.jpeg,.bmp,image/png,image/jpeg,image/bmp">
-            <span class="hint-text">JSON: start, goal, obstacles. Images: dark pixels become obstacles.</span>
+            <label for="mapFileInput">Import raw map</label>
+            <details class="map-import-help">
+              <summary aria-label="Help with supported map files">?</summary>
+              <div class="map-import-help-content" id="mapImportHelp">
+                <strong>Which file should I use?</strong>
+                <p><b>Recommended: PNG map.</b> Use a flat, top-down map with solid black obstacles on a white background. JPG, JPEG, and BMP also work.</p>
+                <p>Use a 960 × 640 image for the best fit. Other sizes stretch to fit. Keep walls at least 24 pixels thick at this size; thin lines can be missed during conversion.</p>
+                <p>Dark areas become obstacles; light or transparent areas become free space. Avoid photos, perspective views, labels, grids, and shadows because they can be mistaken for obstacles.</p>
+                <p>Image maps start at (80, 80) and finish at (880, 560). The importer clears small areas around these points. Keep them clear in your map and drag S or G to adjust them after import.</p>
+                <p><b>JSON for precise geometry:</b> supply start and goal coordinates plus an obstacles array in the 960 × 640 world.</p>
+                <pre>{"start":{"x":80,"y":80},
+"goal":{"x":880,"y":560},
+"obstacles":[{"type":"rect",
+"x":300,"y":180,"w":100,"h":220}]}</pre>
+                <p>Circles use <code>type: "circle"</code> with <code>x, y, r</code>. PDF, SVG, PGM, YAML, and CAD files are not supported; convert them to PNG or this JSON format first.</p>
+              </div>
+            </details>
+            <input id="mapFileInput" type="file" accept=".json,.png,.jpg,.jpeg,.bmp,image/png,image/jpeg,image/bmp" aria-describedby="mapFileHint">
+            <span class="hint-text" id="mapFileHint">PNG recommended: black obstacles, white free space. Hover or tap ? for file guidance.</span>
           </div>
           <p class="hint-text">💡 Tip: Click and drag <span class="green-text">Start (S)</span> or <span class="red-text">Goal (G)</span> directly on the canvas to relocate them!</p>
         </div>

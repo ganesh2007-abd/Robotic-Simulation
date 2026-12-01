@@ -33,6 +33,31 @@ document.addEventListener('DOMContentLoaded', () => {
   const compareBtn = document.getElementById('compareBtn');
   const comparisonLegend = document.getElementById('comparisonLegend');
   const mapFileInput = document.getElementById('mapFileInput');
+  const mapImportHelp = document.querySelector('.map-import-help');
+  const mapImportHelpToggle = mapImportHelp.querySelector('summary');
+  let keepMapHelpOpen = false;
+  mapImportHelp.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse') mapImportHelp.open = true;
+  });
+  mapImportHelp.addEventListener('pointerleave', event => {
+    if (event.pointerType === 'mouse' && !keepMapHelpOpen && !mapImportHelp.contains(document.activeElement)) mapImportHelp.open = false;
+  });
+  mapImportHelpToggle.addEventListener('focus', () => { mapImportHelp.open = true; });
+  mapImportHelp.addEventListener('focusout', event => {
+    if (!keepMapHelpOpen && !mapImportHelp.contains(event.relatedTarget)) mapImportHelp.open = false;
+  });
+  mapImportHelpToggle.addEventListener('click', event => {
+    event.preventDefault();
+    keepMapHelpOpen = !keepMapHelpOpen;
+    mapImportHelp.open = keepMapHelpOpen;
+  });
+  mapImportHelp.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      keepMapHelpOpen = false;
+      mapImportHelp.open = false;
+      event.preventDefault();
+    }
+  });
 
   // Stats Elements
   const statComputeTime = document.getElementById('statComputeTime');

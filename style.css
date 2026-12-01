@@ -586,6 +586,43 @@ input[type="range"] {
 
 .import-map-group input[type="file"] { width: 100%; color: var(--text-muted); font-size: 0.78rem; }
 .import-map-group .hint-text { display: block; margin-top: 5px; }
+.import-map-group { position: relative; }
+.import-map-group > label { padding-right: 32px; }
+.map-import-help summary {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  color: var(--accent-cyan);
+  background: var(--bg-card-subtle);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.map-import-help summary::-webkit-details-marker { display: none; }
+.map-import-help summary:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+.map-import-help-content {
+  display: none;
+  margin: 8px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-main);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.map-import-help[open] > .map-import-help-content { display: block; }
+.map-import-help-content strong { color: var(--text-main); }
+.map-import-help-content p { margin-top: 8px; }
+.map-import-help-content pre { margin-top: 8px; overflow-x: auto; font-size: 0.7rem; }
 .compare-button { width: 100%; margin-top: 12px; font-size: 0.82rem; }
 .comparison-legend { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 12px 16px; margin-top: 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); }
 .comparison-legend[hidden] { display: none; }
